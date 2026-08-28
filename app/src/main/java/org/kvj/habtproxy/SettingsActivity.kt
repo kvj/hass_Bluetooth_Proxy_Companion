@@ -45,6 +45,7 @@ class SettingsActivity : AppCompatActivity() {
         private fun updateProxySection(enabled: Boolean) {
             findPreference<Preference>(getString(R.string.settings_optimize_background))?.isEnabled = enabled
             findPreference<Preference>(getString(R.string.settings_webhook))?.isEnabled = enabled
+            findPreference<Preference>(getString(R.string.settings_address_filter))?.isEnabled = enabled
             findPreference<PreferenceCategory>("cat_intervals")?.isEnabled = enabled
         }
 
