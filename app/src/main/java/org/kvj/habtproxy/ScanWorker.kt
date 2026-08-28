@@ -5,6 +5,7 @@ import android.app.Notification
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
@@ -157,6 +158,30 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         return result == null
     }
 
+    /**
+     * Builds the scan filters from the address allow-list preference.
+     *
+     * Filtering here rather than after the fact means the framework - and on
+     * most chipsets the Bluetooth controller itself - discards advertisements
+     * from everything else, so a phone carried through a busy place neither
+     * wakes the app for every passing device nor uploads them.
+     *
+     * An empty or absent preference returns an empty list, which is what
+     * startScan() treats as "no filtering", preserving the previous behaviour.
+     */
+    private fun addressFilters(): List<ScanFilter> {
+        val configured = preferences.getString(applicationContext, R.string.settings_address_filter, 0)
+        if (TextUtils.isEmpty(configured)) return emptyList()
+        val (valid, invalid) = configured!!.split(Regex("[,;\\s]+"))
+            .filter { it.isNotBlank() }
+            .map { it.trim().uppercase() }
+            .partition { BluetoothAdapter.checkBluetoothAddress(it) }
+        if (invalid.isNotEmpty()) {
+            Log.w(TAG, "addressFilters(): ignoring malformed addresses: $invalid")
+        }
+        return valid.map { ScanFilter.Builder().setDeviceAddress(it).build() }
+    }
+
     @SuppressLint("MissingPermission")
     private suspend fun executeScan(): Boolean {
         if (!applicationContext.hasRequiredRuntimePermissions()) {
@@ -193,9 +218,10 @@ class ScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 //                Log.d(TAG, "onScanResult(): New cache: $discoveredRecords")
             }
         }
-        bleScanner.startScan(emptyList(), settings, callback)
+        val filters = addressFilters()
+        bleScanner.startScan(filters, settings, callback)
         val scanDuration = preferences.getInt(applicationContext, R.string.settings_scan_duration, R.string.settings_scan_duration_def)
-        Log.d(TAG, "Scan has started for $scanDuration s")
+        Log.d(TAG, "Scan has started for $scanDuration s, filters: ${filters.size}")
         withContext(Dispatchers.IO) {
             Thread.sleep(1000L * scanDuration)
         }

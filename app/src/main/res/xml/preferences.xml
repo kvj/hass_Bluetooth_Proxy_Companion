@@ -14,6 +14,12 @@
             app:useSimpleSummaryProvider="true"
             app:key="@string/settings_webhook"
             app:title="Home Assistant webhook"/>
+        <EditTextPreference
+            app:useSimpleSummaryProvider="true"
+            app:key="@string/settings_address_filter"
+            app:singleLineTitle="false"
+            app:title="Only scan these addresses"
+            app:summary="Comma or space separated MAC addresses. Empty scans everything."/>
     </PreferenceCategory>
     <PreferenceCategory app:title="Scan Intervals" app:key="cat_intervals">
         <EditTextPreference
